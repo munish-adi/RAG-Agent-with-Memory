@@ -1,4 +1,5 @@
 import pytest
+from typing import Optional
 from app.graph.workflow import compiled_graph
 from app.graph.state import AgentState
 from app.core.config import settings
@@ -11,7 +12,7 @@ class MockRAGProvider:
     def embed(self, texts: list[str]) -> list[list[float]]:
         return [[0.1] * 128 for _ in texts]
 
-    def generate(self, prompt: str, system_prompt: str = None, history: list = None) -> str:
+    def generate(self, prompt: str, system_prompt: Optional[str] = None, history: Optional[list] = None) -> str:
         # Check which prompt we are serving
         if "Factual Audit JSON Response" in prompt:
             # Scorer judge response
@@ -95,6 +96,7 @@ def test_workflow_greeting_with_weak_matches_uses_llm_only_response(monkeypatch)
     initial_state = {
         "session_id": "test-session",
         "question": "Hi",
+        "search_web": False,
         "history": [],
         "retrieved_chunks": [
             {

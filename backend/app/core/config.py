@@ -34,6 +34,11 @@ class Settings(BaseSettings):
     
     # Security/Environment
     ENVIRONMENT: str = "local" # local or production
+    ALLOWED_ORIGINS: str = "http://localhost:5173,http://127.0.0.1:5173"
+
+    # Search APIs
+    TAVILY_API_KEY: Optional[str] = None
+    SERPAPI_API_KEY: Optional[str] = None
     
     model_config = SettingsConfigDict(
         env_file=".env",

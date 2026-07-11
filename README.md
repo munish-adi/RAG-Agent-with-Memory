@@ -78,7 +78,7 @@ flowchart TB
 Get the project running locally in under 10 minutes.
 
 ### Prerequisites
-- Python 3.10+
+- Python 3.12
 - Node.js 18+ & npm
 - [Ollama](https://ollama.com/) (recommended for local open-source models)
 

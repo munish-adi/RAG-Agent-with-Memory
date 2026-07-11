@@ -37,7 +37,11 @@ class AnthropicProvider(ModelProvider):
             kwargs["system"] = system_prompt
             
         response = self.client.messages.create(**kwargs)
-        return response.content[0].text
+        from anthropic.types import TextBlock
+        text_block = next((block for block in response.content if isinstance(block, TextBlock)), None)
+        if text_block is None:
+            raise RuntimeError("Anthropic response contained no text block.")
+        return text_block.text
 
     def embed(self, texts: List[str]) -> List[List[float]]:
         # Anthropic does not provide its own embedding models.

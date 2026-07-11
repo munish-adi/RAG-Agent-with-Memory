@@ -1,10 +1,8 @@
 import React, { useMemo, useState, useEffect } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
-  Code2,
   Sparkles,
   MessageSquareText,
-  FilePenLine,
   ChevronDown,
   ChevronRight,
   ChevronLeft,
@@ -15,6 +13,7 @@ import {
 import SourcesPanel from '../SourcesPanel';
 import ScorePanel from '../ScorePanel';
 import DocumentsPanel from '../DocumentsPanel';
+import StructuredResponseCard from '../StructuredResponseCard';
 
 function ThoughtAccordion({ message }) {
   const [open, setOpen] = useState(false);
@@ -55,39 +54,6 @@ function ThoughtAccordion({ message }) {
   );
 }
 
-function EmailDraftEditor({ draft }) {
-  const [to, setTo] = useState(draft?.to || 'customer@help-harbor.com');
-  const [subject, setSubject] = useState(draft?.subject || 'Follow-up from HelpHarbor Support');
-  const [body, setBody] = useState(draft?.body || 'Hi there,\n\nThanks for reaching out. Here is the requested follow-up...');
-
-  return (
-    <div className="email-draft-card">
-      <div className="card-header">
-        <div>
-          <p className="eyebrow">Action canvas</p>
-          <h3>Email Draft</h3>
-        </div>
-        <FilePenLine size={16} />
-      </div>
-
-      <label className="draft-field">
-        <span>To</span>
-        <input value={to} onChange={(event) => setTo(event.target.value)} />
-      </label>
-
-      <label className="draft-field">
-        <span>Subject</span>
-        <input value={subject} onChange={(event) => setSubject(event.target.value)} />
-      </label>
-
-      <label className="draft-field">
-        <span>Body</span>
-        <textarea rows="10" value={body} onChange={(event) => setBody(event.target.value)} />
-      </label>
-    </div>
-  );
-}
-
 function GenericActionCanvas({ message }) {
   if (!message) {
     return (
@@ -101,22 +67,7 @@ function GenericActionCanvas({ message }) {
 
   if (message.response_type === 'structured' && message.structured_response) {
     const draft = message.structured_response;
-    if ((draft.kind || draft.type) === 'email' || draft.subject || draft.to) {
-      return <EmailDraftEditor draft={draft} />;
-    }
-
-    return (
-      <div className="action-json-card">
-        <div className="card-header">
-          <div>
-            <p className="eyebrow">Action canvas</p>
-            <h3>Structured output</h3>
-          </div>
-          <Code2 size={16} />
-        </div>
-        <pre>{JSON.stringify(draft, null, 2)}</pre>
-      </div>
-    );
+    return <StructuredResponseCard response={draft} />;
   }
 
   return (

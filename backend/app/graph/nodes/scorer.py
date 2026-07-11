@@ -75,6 +75,7 @@ def scorer_node(state: AgentState) -> Dict[str, Any]:
     hallucination_score = 0.5
     hallucination_details = []
     
+    raw_judge_output = ""
     try:
         raw_judge_output = provider.generate(prompt, system_prompt=system_prompt).strip()
         cleaned_json = clean_json_string(raw_judge_output)
@@ -132,7 +133,7 @@ def scorer_node(state: AgentState) -> Dict[str, Any]:
             logger.warning("Judge returned empty claims list. Defaulting scores.")
             
     except Exception as e:
-        logger.error(f"Error during LLM-as-judge scoring: {e}. Raw output: {raw_judge_output if 'raw_judge_output' in locals() else 'None'}")
+        logger.error(f"Error during LLM-as-judge scoring: {e}. Raw output: {raw_judge_output}")
         # Default to a safe check: if there is an error, check if the answer contains any citations
         # if not, hallucination score might be slightly elevated.
         if len(state.get("citations", [])) > 0:

@@ -44,6 +44,7 @@ def format_message_response(msg) -> MessageResponse:
         hallucination_details=h_details,
         structured_response=structured_response,
         response_type=getattr(msg, "response_type", "text") or "text",
+        error=getattr(msg, "error", None),
         created_at=msg.created_at
     )
 

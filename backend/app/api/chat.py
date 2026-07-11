@@ -101,6 +101,7 @@ def post_chat_message(request: MessageRequest, db: Session = Depends(get_db)):
     hallucination_details = final_state.get("hallucination_details", [])
     structured_response = final_state.get("structured_response")
     response_type = final_state.get("response_type", "text")
+    error = final_state.get("error")
     
     # 6. Save Assistant response to SQLite
     db_assistant_msg = create_chat_message(
@@ -113,7 +114,8 @@ def post_chat_message(request: MessageRequest, db: Session = Depends(get_db)):
         hallucination_score=hallucination_score,
         hallucination_details=hallucination_details,
         structured_response=structured_response,
-        response_type=response_type
+        response_type=response_type,
+        error=error
     )
     
     return format_message_response(db_assistant_msg)

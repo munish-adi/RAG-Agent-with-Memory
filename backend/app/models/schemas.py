@@ -39,6 +39,7 @@ class MessageResponse(BaseModel):
     hallucination_details: Optional[List[HallucinationDetail]] = None
     structured_response: Optional[Dict[str, Any]] = None
     response_type: str = "text"
+    error: Optional[str] = None
     created_at: datetime
 
 class ComplaintResponse(BaseModel):

@@ -2,6 +2,7 @@ from sqlalchemy import create_engine, inspect, text
 from sqlalchemy.orm import sessionmaker, Session
 from app.core.config import settings
 from app.models.db import Base, DBSession, DBMessage, DBDocument
+from typing import Optional
 import os
 import json
 import uuid
@@ -26,6 +27,7 @@ def _ensure_schema_columns():
         "messages": {
             "structured_response": "TEXT",
             "response_type": "VARCHAR",
+            "error": "TEXT",
         },
         "documents": {
             "status": "VARCHAR",
@@ -65,7 +67,7 @@ def update_chat_session_name(db: Session, session_id: str, name: str) -> DBSessi
     db.refresh(db_sess)
     return db_sess
 
-def get_chat_session(db: Session, session_id: str) -> DBSession:
+def get_chat_session(db: Session, session_id: str) -> DBSession | None:
     return db.query(DBSession).filter(DBSession.id == session_id).first()
 
 def list_chat_sessions(db: Session) -> list[DBSession]:
@@ -81,16 +83,17 @@ def delete_chat_session(db: Session, session_id: str):
 
 # Message DB Helpers
 def create_chat_message(
-    db: Session, 
-    session_id: str, 
-    role: str, 
-    content: str, 
-    citations: list = None,
-    accuracy_score: float = None,
-    hallucination_score: float = None,
-    hallucination_details: list = None,
-    structured_response: dict = None,
-    response_type: str = "text"
+    db: Session,
+    session_id: str,
+    role: str,
+    content: str,
+    citations: Optional[list] = None,
+    accuracy_score: Optional[float] = None,
+    hallucination_score: Optional[float] = None,
+    hallucination_details: Optional[list] = None,
+    structured_response: Optional[dict] = None,
+    response_type: str = "text",
+    error: Optional[str] = None
 ) -> DBMessage:
     msg_id = str(uuid.uuid4())
     citations_str = json.dumps(citations) if citations is not None else None
@@ -107,7 +110,8 @@ def create_chat_message(
         hallucination_score=hallucination_score,
         hallucination_details=h_details_str,
         structured_response=structured_response_str,
-        response_type=response_type
+        response_type=response_type,
+        error=error
     )
     db.add(db_msg)
     db.commit()
@@ -118,7 +122,7 @@ def get_session_messages(db: Session, session_id: str) -> list[DBMessage]:
     return db.query(DBMessage).filter(DBMessage.session_id == session_id).order_by(DBMessage.created_at.asc()).all()
 
 # Document DB Helpers
-def create_document_record(db: Session, document_id: str, name: str, session_id: str = None, file_path: str = None, content: str = None, status: str = "indexed") -> DBDocument:
+def create_document_record(db: Session, document_id: str, name: str, session_id: Optional[str] = None, file_path: Optional[str] = None, content: Optional[str] = None, status: str = "indexed") -> DBDocument:
     db_doc = DBDocument(
         id=document_id,
         session_id=session_id,
@@ -142,11 +146,11 @@ def update_document_status(db: Session, document_id: str, status: str) -> DBDocu
     db.refresh(db_doc)
     return db_doc
 
-def get_session_documents(db: Session, session_id: str = None) -> list[DBDocument]:
+def get_session_documents(db: Session, session_id: Optional[str] = None) -> list[DBDocument]:
     # If session_id is None, fetch global documents
     return db.query(DBDocument).filter(DBDocument.session_id == session_id).all()
 
-def list_documents(db: Session, session_id: str = None) -> list[DBDocument]:
+def list_documents(db: Session, session_id: Optional[str] = None) -> list[DBDocument]:
     query = db.query(DBDocument)
     if session_id is not None:
         query = query.filter(DBDocument.session_id == session_id)

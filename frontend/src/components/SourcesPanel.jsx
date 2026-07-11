@@ -17,6 +17,24 @@ export default function SourcesPanel({ selectedMessage }) {
 
   return (
     <div className="sources-container">
+      {selectedMessage.error && (
+        <div className="web-search-warning-banner" style={{
+          display: 'flex',
+          alignItems: 'center',
+          background: 'rgba(239, 68, 68, 0.1)',
+          color: '#ef4444',
+          border: '1px solid rgba(239, 68, 68, 0.2)',
+          borderRadius: '8px',
+          padding: '8px 12px',
+          marginBottom: '16px',
+          fontSize: '12px',
+          fontWeight: 500,
+          gap: '6px'
+        }}>
+          <span>⚠️</span>
+          <span>{selectedMessage.error}</span>
+        </div>
+      )}
       <h3 className="score-details-title" style={{margin: '0 0 16px 0'}}>Cited Ground Truth Sources</h3>
       
       {citations.map((cit, idx) => (
