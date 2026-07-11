@@ -1,0 +1,47 @@
+flowchart TB
+    subgraph Client["Frontend (React / Vite)"]
+        UI[Chat UI Dashboard]
+        Upload[Document Upload Modal]
+        Scores[Accuracy / Hallucination Panels]
+    end
+
+    subgraph API["Backend API (FastAPI)"]
+        Chat[/POST /api/chat/]
+        Ingest[/POST /api/documents/]
+        Session[/POST /api/sessions/]
+    end
+
+    subgraph Orchestration["LangGraph Orchestration Layer"]
+        Router[Query Context Rewriter]
+        Retriever[Retriever Node]
+        Generator[Generation Node]
+        Scorer[LLM-as-Judge Scoring Node]
+    end
+
+    subgraph Models["Model Providers (Pluggable)"]
+        OpenAI[OpenAI API Client]
+        Anthropic[Anthropic API Client]
+        Ollama[Ollama Local REST client]
+        HF[Hugging Face Inference API / Pipeline]
+    end
+
+    subgraph Storage["Storage Layer"]
+        VectorDB[(Vector Store: FAISS)]
+        RelDB[(SQLite: chats, sessions, history)]
+        TempStore[(In-Memory FAISS: Temp Vector Index)]
+    end
+
+    UI --> Chat
+    Upload --> Ingest
+    Chat --> Router
+    Router --> Retriever
+    Retriever --> VectorDB
+    Retriever --> TempStore
+    Retriever --> Generator
+    Generator --> Models
+    Generator --> Scorer
+    Scorer --> Chat
+    Session --> RelDB
+    Ingest --> TempStore
+    Ingest --> VectorDB
+    Ingest --> RelDB
