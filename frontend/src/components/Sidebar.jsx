@@ -1,4 +1,30 @@
-import React from 'react';
+import React, { useMemo } from 'react';
+
+function groupSessionsByDate(sessions) {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const yesterday = new Date(today);
+  yesterday.setDate(today.getDate() - 1);
+
+  const groups = {
+    Today: [],
+    Yesterday: [],
+    Older: [],
+  };
+
+  sessions.forEach((session) => {
+    const sessionDate = new Date(session.created_at);
+    if (sessionDate >= today) {
+      groups.Today.push(session);
+    } else if (sessionDate >= yesterday) {
+      groups.Yesterday.push(session);
+    } else {
+      groups.Older.push(session);
+    }
+  });
+
+  return groups;
+}
 
 export default function Sidebar({ 
   sessions, 
@@ -10,13 +36,46 @@ export default function Sidebar({
   isCollapsed,
   onToggleCollapse
 }) {
+  const groupedSessions = useMemo(() => groupSessionsByDate(sessions), [sessions]);
+
+  const renderSessionItem = (sess) => (
+    <div 
+      key={sess.id} 
+      className={`session-item ${sess.id === activeSessionId ? 'active' : ''}`}
+      onClick={() => onSelectSession(sess.id)}
+    >
+      <div className="session-item-content">
+        <span className="session-title">{sess.name}</span>
+        <div className="session-meta">
+          <span className={sess.session_type === 'temporary' ? 'badge-temp' : 'badge-persist'}>
+            {sess.session_type === 'temporary' ? 'Session' : 'Permanent'}
+          </span>
+          <span>{new Date(sess.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+        </div>
+      </div>
+      <button 
+        className="delete-session-btn" 
+        onClick={(e) => {
+          e.stopPropagation();
+          onDeleteSession(sess.id);
+        }}
+        title="Delete session"
+      >
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <polyline points="3 6 5 6 21 6"></polyline>
+          <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+        </svg>
+      </button>
+    </div>
+  );
+
   return (
     <aside className={`sidebar ${isCollapsed ? 'is-collapsed' : ''}`}>
       <div className="sidebar-header">
         <div className="sidebar-header-row">
           <div className="logo">
-            <div className="logo-icon">G</div>
-            <span className="logo-text">GigaCorp RAG</span>
+            <div className="logo-icon">H</div>
+            <span className="logo-text">HelpHarbor</span>
           </div>
           <button
             className="sidebar-collapse-btn"
@@ -43,42 +102,22 @@ export default function Sidebar({
       </div>
 
       <div className="session-list">
-        {sessions.map((sess) => (
-          <div 
-            key={sess.id} 
-            className={`session-item ${sess.id === activeSessionId ? 'active' : ''}`}
-            onClick={() => onSelectSession(sess.id)}
-          >
-            <div className="session-item-content">
-              <span className="session-title">{sess.name}</span>
-              <div className="session-meta">
-                <span className={sess.session_type === 'temporary' ? 'badge-temp' : 'badge-persist'}>
-                  {sess.session_type === 'temporary' ? 'Session' : 'Permanent'}
-                </span>
-                <span>{new Date(sess.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
-              </div>
-            </div>
-            
-            <button 
-              className="delete-session-btn" 
-              onClick={(e) => {
-                e.stopPropagation();
-                onDeleteSession(sess.id);
-              }}
-              title="Delete session"
-            >
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <polyline points="3 6 5 6 21 6"></polyline>
-                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
-              </svg>
-            </button>
-          </div>
-        ))}
         {sessions.length === 0 && (
           <div className="empty-state" style={{ padding: '20px 10px' }}>
-            <span className="empty-state-desc">No active chats. Start one above!</span>
+            <span className="empty-state-desc">No active chats. Start a new support thread above.</span>
           </div>
         )}
+
+        {sessions.length > 0 && Object.entries(groupedSessions).map(([groupName, groupSessions]) => (
+          groupSessions.length > 0 && (
+            <section key={groupName} className="session-group">
+              <div className="session-group-title">{groupName}</div>
+              <div className="session-group-list">
+                {groupSessions.map(renderSessionItem)}
+              </div>
+            </section>
+          )
+        ))}
       </div>
 
       <div className="sidebar-footer">

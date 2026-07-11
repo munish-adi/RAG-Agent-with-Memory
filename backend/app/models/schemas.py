@@ -25,6 +25,9 @@ class ChatResponse(BaseModel):
 class MessageRequest(BaseModel):
     message: str
     session_id: str
+    source_document_ids: Optional[List[str]] = None
+    source_document_names: Optional[List[str]] = None
+    search_web: Optional[bool] = False
 
 class MessageResponse(BaseModel):
     id: str
@@ -34,7 +37,23 @@ class MessageResponse(BaseModel):
     accuracy_score: Optional[float] = None
     hallucination_score: Optional[float] = None
     hallucination_details: Optional[List[HallucinationDetail]] = None
+    structured_response: Optional[Dict[str, Any]] = None
+    response_type: str = "text"
     created_at: datetime
+
+class ComplaintResponse(BaseModel):
+    id: str
+    customer_name: str
+    issue_summary: str
+    status: str
+    priority: str
+    created_at: datetime
+
+    class Config:
+        from_attributes = True
+
+class StatusUpdateRequest(BaseModel):
+    status: str
 
 class SessionCreate(BaseModel):
     id: Optional[str] = None
@@ -59,6 +78,7 @@ class DocumentResponse(BaseModel):
     name: str
     session_id: Optional[str] = None
     file_path: Optional[str] = None
+    status: str = "indexed"
     created_at: datetime
 
 class ProviderUpdateRequest(BaseModel):

@@ -41,18 +41,30 @@ export async function deleteSession(sessionId) {
   return response.json();
 }
 
-export async function sendMessage(sessionId, message) {
+export async function sendMessage(sessionId, message, options = {}) {
   const response = await fetch(`${API_BASE_URL}/chat/`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
     },
-    body: JSON.stringify({ session_id: sessionId, message }),
+    body: JSON.stringify({
+      session_id: sessionId,
+      message,
+      source_document_ids: options.sourceDocumentIds,
+      source_document_names: options.sourceDocumentNames,
+      structured_intent: options.structuredIntent,
+      search_web: options.searchWeb,
+    }),
   });
   if (!response.ok) {
     throw new Error('Failed to send message');
   }
   return response.json();
+}
+
+export async function fetchRAGResponse(sessionId, message, options = {}) {
+  // Pass `source_document_ids` or vector store collection ids here to scope FAISS retrieval on the backend.
+  return sendMessage(sessionId, message, options);
 }
 
 export async function uploadDocument(file, sessionType = 'temporary', sessionId = null) {
@@ -118,6 +130,28 @@ export async function fetchRootStatus() {
   const response = await fetch(`${API_ROOT_URL}/`);
   if (!response.ok) {
     throw new Error('Failed to fetch application status');
+  }
+  return response.json();
+}
+
+export async function fetchComplaints() {
+  const response = await fetch(`${API_BASE_URL}/complaints/`);
+  if (!response.ok) {
+    throw new Error('Failed to fetch complaints');
+  }
+  return response.json();
+}
+
+export async function updateComplaintStatus(complaintId, status) {
+  const response = await fetch(`${API_BASE_URL}/complaints/${complaintId}/status`, {
+    method: 'PUT',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ status }),
+  });
+  if (!response.ok) {
+    throw new Error('Failed to update complaint status');
   }
   return response.json();
 }

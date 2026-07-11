@@ -4,7 +4,7 @@ from typing import Optional
 
 class Settings(BaseSettings):
     # App Settings
-    PROJECT_NAME: str = "GigaCorp Customer Support RAG Agent"
+    PROJECT_NAME: str = "HelpHarbor Customer Support RAG Agent"
     API_V1_STR: str = "/api"
     
     # Model Provider configuration

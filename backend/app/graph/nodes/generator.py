@@ -19,6 +19,28 @@ def should_use_knowledge_base(question: str, chunks: List[Dict[str, Any]]) -> bo
     top_score = max(float(chunk.get("score", 0.0) or 0.0) for chunk in chunks)
     return top_score >= 0.35
 
+
+def should_return_structured_response(question: str) -> bool:
+    lowered = question.lower()
+    keywords = ["draft a response", "draft response", "summarize as email", "summarize email", "email draft", "compose email"]
+    return any(keyword in lowered for keyword in keywords)
+
+
+def parse_structured_response(raw_answer: str) -> Dict[str, Any]:
+    try:
+        import json as _json
+        payload = _json.loads(raw_answer)
+        if isinstance(payload, dict):
+            return payload
+    except Exception:
+        pass
+
+    return {
+        "subject": "Draft Response",
+        "body": raw_answer.strip(),
+        "sections": []
+    }
+
 def generator_node(state: AgentState) -> Dict[str, Any]:
     """
     LangGraph generator node. Answers the user's question using the retrieved chunks,
@@ -50,6 +72,27 @@ def generator_node(state: AgentState) -> Dict[str, Any]:
                 "citations": []
             }
 
+        if should_return_structured_response(question):
+            structured_response = parse_structured_response(raw_answer)
+            response_text = structured_response.get("body") or raw_answer
+            disclaimer = (
+                f"Note: This response was generated directly by {provider.provider_name} without retrieved source materials. "
+                f"Upload relevant files if you want source-grounded answers."
+            )
+            return {
+                "response": f"{response_text}\n\n{disclaimer}" if response_text else disclaimer,
+                "citations": [
+                    {
+                        "source": f"{provider.provider_name} (LLM-only)",
+                        "section": "No retrieved source materials",
+                        "lines": "n/a",
+                        "text": disclaimer,
+                    }
+                ],
+                "structured_response": structured_response,
+                "response_type": "structured",
+            }
+
         disclaimer = (
             f"Note: This response was generated directly by {provider.provider_name} without retrieved source materials. "
             f"Upload relevant files if you want source-grounded answers."
@@ -64,7 +107,8 @@ def generator_node(state: AgentState) -> Dict[str, Any]:
                     "lines": "n/a",
                     "text": disclaimer,
                 }
-            ]
+            ],
+            "response_type": "text",
         }
     
     # 1. Build retrieved context description
@@ -116,6 +160,16 @@ def generator_node(state: AgentState) -> Dict[str, Any]:
             "citations": []
         }
         
+    if should_return_structured_response(question):
+        structured_response = parse_structured_response(raw_answer)
+        response_text = structured_response.get("body") or raw_answer
+        return {
+            "response": response_text,
+            "citations": [],
+            "structured_response": structured_response,
+            "response_type": "structured",
+        }
+
     # 2. Extract inline citations and format response
     citations = []
     seen_chunk_indices = set()
@@ -158,5 +212,6 @@ def generator_node(state: AgentState) -> Dict[str, Any]:
     
     return {
         "response": formatted_answer,
-        "citations": citations
+        "citations": citations,
+        "response_type": "text",
     }

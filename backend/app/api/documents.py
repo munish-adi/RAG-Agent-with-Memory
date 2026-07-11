@@ -4,7 +4,7 @@ import os
 import uuid
 from typing import Optional
 
-from app.storage.database import get_db, create_document_record, get_chat_session, list_documents
+from app.storage.database import get_db, create_document_record, get_chat_session, list_documents, update_document_status
 from app.storage.vector import ingest_document
 from app.models.schemas import UploadResponse, DocumentResponse
 from app.core.config import settings
@@ -24,6 +24,7 @@ def fetch_documents(
             name=document.name,
             session_id=document.session_id,
             file_path=document.file_path,
+            status=document.status or "indexed",
             created_at=document.created_at,
         )
         for document in documents
@@ -107,10 +108,21 @@ async def upload_document(
     # 4. Ingest and index vector representations
     doc_id = str(uuid.uuid4())
     try:
+        create_document_record(
+            db,
+            document_id=doc_id,
+            name=filename,
+            session_id=session_id if session_type == "temporary" else None,
+            file_path=None,
+            content=content if session_type == "temporary" else None,
+            status="queued"
+        )
+        update_document_status(db, doc_id, "embedding")
+
         # If persistent, pass session_id=None so it goes to permanent vector store
         # If temporary, pass session_id so it registers in the ephemeral FAISS store
         ingest_session_id = session_id if session_type == "temporary" else None
-        chunks = ingest_document(content, filename, session_id=ingest_session_id)
+        chunks = ingest_document(content, filename, session_id=ingest_session_id, document_id=doc_id)
         
         if not chunks:
             raise HTTPException(
@@ -137,15 +149,15 @@ async def upload_document(
                 f.write(content)
         except Exception:
             pass # Non-critical if we fail to write raw backup, vectors are indexed
-            
-    create_document_record(
-        db,
-        document_id=doc_id,
-        name=filename,
-        session_id=session_id if session_type == "temporary" else None,
-        file_path=local_path,
-        content=content if session_type == "temporary" else None # Keep in DB for temp sessions
-    )
+
+    if local_path:
+        from app.models.db import DBDocument
+        db_doc = db.query(DBDocument).filter(DBDocument.id == doc_id).first()
+        if db_doc:
+            db_doc.file_path = local_path
+            db.commit()
+
+    update_document_status(db, doc_id, "indexed")
     
     return UploadResponse(
         document_id=doc_id,

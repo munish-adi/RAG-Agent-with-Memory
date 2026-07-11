@@ -1,4 +1,5 @@
 import React, { useRef, useEffect } from 'react';
+import StructuredResponseCard from './StructuredResponseCard';
 
 export default function ChatPanel({ 
   messages, 
@@ -9,7 +10,12 @@ export default function ChatPanel({
   selectedMessageId, 
   onSelectMessage,
   onSelectTab,
-  onOpenUpload
+  onOpenUpload,
+  onOpenSourcePicker,
+  suggestedPrompts,
+  selectedSourceLabels,
+  onPickSuggestedPrompt,
+  activeSessionTitle,
 }) {
   const listEndRef = useRef(null);
 
@@ -66,6 +72,7 @@ export default function ChatPanel({
         {messages.map((msg) => {
           const isUser = msg.role === 'user';
           const isSelected = msg.id === selectedMessageId;
+          const isStructured = !isUser && msg.response_type === 'structured' && msg.structured_response;
           
           return (
             <div 
@@ -74,14 +81,10 @@ export default function ChatPanel({
               onClick={() => !isUser && onSelectMessage(msg.id)}
             >
               <span className="message-sender">
-                {isUser ? 'Customer' : 'GigaCorp Assistant'}
+                {isUser ? 'Customer' : 'HelpHarbor Assistant'}
               </span>
               <div className="message-bubble">
-                {isUser ? (
-                  msg.content
-                ) : (
-                  <div>{renderMessageContent(msg.content, msg.citations, msg.id)}</div>
-                )}
+                {isUser ? msg.content : isStructured ? <StructuredResponseCard response={msg.structured_response} /> : <div>{renderMessageContent(msg.content, msg.citations, msg.id)}</div>}
               </div>
               
               {!isUser && msg.accuracy_score !== undefined && (
@@ -114,18 +117,35 @@ export default function ChatPanel({
           </div>
         )}
         {messages.length === 0 && !isLoading && (
-          <div className="empty-state">
+          <div className="empty-state empty-chat-state">
             <div className="empty-state-icon">💬</div>
-            <h3 className="empty-state-title">Welcome to GigaCorp Support</h3>
+            <h3 className="empty-state-title">Welcome to HelpHarbor</h3>
             <p className="empty-state-desc">
-              Ask anything about our Shipping Policies, Returns Process, Service Tiers, or Business Hours.
+              Ask about shipping, returns, service tiers, order tracking, billing complaints, or anything else your customer needs.
             </p>
+            <div className="suggested-prompt-grid">
+              {suggestedPrompts.map((prompt) => (
+                <button key={prompt} type="button" className="suggested-prompt-chip" onClick={() => onPickSuggestedPrompt(prompt)}>
+                  {prompt}
+                </button>
+              ))}
+            </div>
           </div>
         )}
         <div ref={listEndRef} />
       </div>
 
       <div className="chat-input-container">
+        {selectedSourceLabels.length > 0 && (
+          <div className="source-selection-summary">
+            <span>Scoped to:</span>
+            <div className="source-selection-chip-row">
+              {selectedSourceLabels.map((label) => (
+                <span key={label} className="source-selection-chip">@{label}</span>
+              ))}
+            </div>
+          </div>
+        )}
         <form className="chat-input-form" onSubmit={(e) => { e.preventDefault(); onSendMessage(); }}>
           <button
             type="button"
@@ -142,12 +162,24 @@ export default function ChatPanel({
           <textarea
             className="chat-input"
             rows="1"
-            placeholder="Type your question..."
+            placeholder={`Ask HelpHarbor about ${activeSessionTitle || 'customer support'} or tag sources with @filename...`}
             value={inputValue}
             onChange={(e) => onChangeInput(e.target.value)}
             onKeyDown={handleKeyDown}
             disabled={isLoading}
           />
+          <button
+            type="button"
+            className="chat-source-btn"
+            onClick={onOpenSourcePicker}
+            title="Scope sources"
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M4 6h16" />
+              <path d="M4 12h10" />
+              <path d="M4 18h7" />
+            </svg>
+          </button>
           <button 
             type="submit" 
             className="chat-send-btn"

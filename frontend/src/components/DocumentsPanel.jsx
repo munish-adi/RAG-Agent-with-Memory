@@ -25,7 +25,7 @@ function DocumentGroup({ title, documents, emptyTitle, emptyDescription, accentC
                 </div>
                 <div className="document-item-footer">
                   <span>{new Date(doc.created_at).toLocaleString()}</span>
-                  <span>{doc.file_path ? 'On disk' : 'In memory'}</span>
+                  <span className={`document-status-pill status-${(doc.status || 'indexed').toLowerCase()}`}>{doc.status || 'indexed'}</span>
                 </div>
               </article>
             );

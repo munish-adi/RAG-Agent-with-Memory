@@ -153,7 +153,7 @@ def parse_and_chunk_markdown(content: str, filename: str) -> List[Document]:
             
     return chunks
 
-def ingest_document(content: str, filename: str, session_id: Optional[str] = None) -> List[Document]:
+def ingest_document(content: str, filename: str, session_id: Optional[str] = None, document_id: Optional[str] = None) -> List[Document]:
     """
     Ingests, chunks, and indexes a document.
     If session_id is provided, index into temporary session store, else into permanent store.
@@ -164,6 +164,18 @@ def ingest_document(content: str, filename: str, session_id: Optional[str] = Non
     documents = parse_and_chunk_markdown(content, filename)
     if not documents:
         return []
+
+    documents = [
+        Document(
+            page_content=document.page_content,
+            metadata={
+                **document.metadata,
+                "document_id": document_id,
+                "session_id": session_id,
+            },
+        )
+        for document in documents
+    ]
         
     embeddings = get_embeddings_wrapper()
     
@@ -198,7 +210,7 @@ def ingest_document(content: str, filename: str, session_id: Optional[str] = Non
             
     return documents
 
-def retrieve_context(query: str, session_id: Optional[str] = None, k: int = 4) -> List[Dict[str, Any]]:
+def retrieve_context(query: str, session_id: Optional[str] = None, k: int = 4, document_ids: Optional[List[str]] = None, document_names: Optional[List[str]] = None) -> List[Dict[str, Any]]:
     """
     Retrieves relevant chunks from either the session index, the permanent index, or both.
     """
@@ -206,13 +218,29 @@ def retrieve_context(query: str, session_id: Optional[str] = None, k: int = 4) -
     embeddings = get_embeddings_wrapper()
     
     retrieved_docs = []
+    candidate_limit = max(k * 6, 20)
+    allowed_document_ids = set(document_ids or [])
+    allowed_document_names = {name.lower() for name in (document_names or [])}
+
+    def allowed_document(doc: Document) -> bool:
+        if not allowed_document_ids:
+            if not allowed_document_names:
+                return True
+        doc_id = doc.metadata.get("document_id")
+        source_name = str(doc.metadata.get("source", "")).lower()
+        if doc_id and doc_id in allowed_document_ids:
+            return True
+        if source_name and source_name in allowed_document_names:
+            return True
+        return not allowed_document_ids and not allowed_document_names
     
     # 1. Query temporary store if session_id is active
     if session_id and session_id in temp_vector_stores:
         temp_store = temp_vector_stores[session_id]
-        results = temp_store.similarity_search_with_relevance_scores(query, k=k)
+        results = temp_store.similarity_search_with_relevance_scores(query, k=candidate_limit)
         for doc, score in results:
-            retrieved_docs.append((doc, score, "temporary"))
+            if allowed_document(doc):
+                retrieved_docs.append((doc, score, "temporary"))
             
     # 2. Query permanent store
     path = os.path.join(settings.VECTOR_STORE_DIR, "permanent_faiss")
@@ -223,9 +251,10 @@ def retrieve_context(query: str, session_id: Optional[str] = None, k: int = 4) -
             pass
             
     if permanent_vector_store is not None:
-        results = permanent_vector_store.similarity_search_with_relevance_scores(query, k=k)
+        results = permanent_vector_store.similarity_search_with_relevance_scores(query, k=candidate_limit)
         for doc, score in results:
-            retrieved_docs.append((doc, score, "permanent"))
+            if allowed_document(doc):
+                retrieved_docs.append((doc, score, "permanent"))
             
     # 3. Sort retrieved chunks by relevance score and return top k
     # Some providers don't bound scores between 0 and 1, but we sort descending
@@ -246,7 +275,8 @@ def retrieve_context(query: str, session_id: Optional[str] = None, k: int = 4) -
             "source": doc.metadata.get("source", "unknown"),
             "section": doc.metadata.get("section", "unknown"),
             "lines": doc.metadata.get("lines", "unknown"),
-            "origin": origin
+            "origin": origin,
+            "document_id": doc.metadata.get("document_id"),
         })
         
         if len(formatted_results) >= k:

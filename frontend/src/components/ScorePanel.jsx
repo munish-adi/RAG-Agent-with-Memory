@@ -121,7 +121,7 @@ export default function ScorePanel({ selectedMessage }) {
             <div className="empty-state-icon" style={{color: 'var(--accent-green)'}}>✅</div>
             <h4 className="empty-state-title" style={{color: 'var(--accent-green)'}}>No Discrepancies Found</h4>
             <p className="empty-state-desc">
-              All claims in this response are backed by the GigaCorp FAQ database.
+              All claims in this response are backed by the HelpHarbor knowledge base.
             </p>
           </div>
         )}

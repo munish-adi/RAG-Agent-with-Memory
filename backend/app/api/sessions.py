@@ -26,6 +26,13 @@ def format_message_response(msg) -> MessageResponse:
             h_details = [HallucinationDetail(**h) for h in h_details_list]
         except Exception:
             h_details = []
+
+    structured_response = None
+    if getattr(msg, "structured_response", None):
+        try:
+            structured_response = json.loads(msg.structured_response)
+        except Exception:
+            structured_response = None
             
     return MessageResponse(
         id=msg.id,
@@ -35,6 +42,8 @@ def format_message_response(msg) -> MessageResponse:
         accuracy_score=msg.accuracy_score,
         hallucination_score=msg.hallucination_score,
         hallucination_details=h_details,
+        structured_response=structured_response,
+        response_type=getattr(msg, "response_type", "text") or "text",
         created_at=msg.created_at
     )
 
